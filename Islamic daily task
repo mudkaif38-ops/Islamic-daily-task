@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Islamic Daily Task with Points</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef9f2;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h2, h3 { color: #2c786c; }
+
+    button {
+      padding: 10px 18px;
+      font-size: 16px;
+      margin: 8px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .main-btn { background: #2c786c; color: white; }
+    .main-btn:hover { background: #1f544a; }
+
+    .complete-btn { background: #ffc107; color: black; }
+    .complete-btn:hover { background: #e0a800; }
+
+    .task {
+      margin: 20px auto;
+      max-width: 450px;
+      padding: 20px;
+      background: #fff3cd;
+      border-left: 5px solid #ffc107;
+      border-radius: 10px;
+      font-size: 18px;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .history {
+      margin-top: 30px;
+      text-align: left;
+      max-width: 500px;
+      background: #ffffff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+
+    .history ul { list-style: none; padding: 0; }
+    .history li {
+      padding: 8px;
+      margin-bottom: 5px;
+      background: #f1f8f6;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+
+    .completed { color: green; font-weight: bold; }
+    #points { margin-top: 15px; font-size: 18px; font-weight: bold; color: #2c786c; }
+  </style>
+</head>
+<body>
+  <h2>📖 आज का इस्लामिक टास्क</h2>
+  <button class="main-btn" onclick="showDailyTask()">👉 आज का टास्क देखें 👈</button>
+
+  <div id="taskBox" class="task"></div>
+
+  <div id="points">🏆 कुल पॉइंट्स: 0</div>
+
+  <div class="history">
+    <h3>📅 हिस्ट्री</h3>
+    <ul id="historyList"></ul>
+  </div>
+
+  <script>
+    const tasks = [
+      "🤲 10 बार दुरूद शरीफ़ पढ़ें।",
+      "🌿 100 बार इस्तग़फ़ार कहें।",
+      "🌙 अपने माँ-बाप के लिए दुआ करें।",
+      "📖 कुरआन की 1 आयत पढ़ें।",
+      "❤️ किसी एक को मुस्कान दीजिए (सदक़ा है)।",
+      "🕋 नमाज़ के बाद 33 बार 'सुब्हानल्लाह' कहें।",
+      "🙏 1000 बार दुरूद शरीफ़ पढ़ें।",
+      "🕊️ 500 बार इस्तग़फ़ार पढ़ें।",
+      "📖 कुरआन की 3 आयत पढ़ें।",
+      "🌟 रात को सोने से पहले लंबा दुआ पढ़ें।",
+      "🕌 50 बार 'अस्टाग़फ़िरुल्लाह' कहें।"
+    ];
+
+    const pointsPerTask = 10;
+
+    function showDailyTask() {
+      const today = new Date().toLocaleDateString("hi-IN");
+      let history = JSON.parse(localStorage.getItem("dailyTaskHistory")) || {};
+      let points = parseInt(localStorage.getItem("totalPoints")) || 0;
+
+      if (!history[today]) {
+        const randomIndex = Math.floor(Math.random() * tasks.length);
+        history[today] = { task: tasks[randomIndex], completed: false };
+        localStorage.setItem("dailyTaskHistory", JSON.stringify(history));
+      }
+
+      const taskBox = document.getElementById("taskBox");
+      const todayTask = history[today].task;
+      const completed = history[today].completed;
+
+      taskBox.innerHTML = `
+        <p>${todayTask}</p>
+        ${!completed ? `<button class="complete-btn" onclick="markCompleted('${today}')">✅ टास्क पूरा किया</button>` 
+                     : `<p class="completed">✔ आपने आज का टास्क पूरा किया</p>`}
+      `;
+      taskBox.style.display = "block";
+
+      showHistory(history);
+      updatePointsDisplay(points);
+    }
+
+    function markCompleted(date) {
+      let history = JSON.parse(localStorage.getItem("dailyTaskHistory")) || {};
+      let points = parseInt(localStorage.getItem("totalPoints")) || 0;
+
+      if (history[date] && !history[date].completed) {
+        history[date].completed = true;
+        localStorage.setItem("dailyTaskHistory", JSON.stringify(history));
+        points += pointsPerTask;
+        localStorage.setItem("totalPoints", points);
+        showDailyTask();
+      }
+    }
+
+    function showHistory(history) {
+      const historyList = document.getElementById("historyList");
+      historyList.innerHTML = "";
+      const dates = Object.keys(history).sort().reverse();
+      dates.forEach(date => {
+        const li = document.createElement("li");
+        li.innerHTML = `<strong>${date}</strong> - ${history[date].task} ${history[date].completed ? "<span class='completed'>(✔ Completed)</span>" : ""}`;
+        historyList.appendChild(li);
+      });
+    }
+
+    function updatePointsDisplay(points) {
+      document.getElementById("points").innerText = `🏆 कुल पॉइंट्स: ${points}`;
+    }
+
+    window.onload = () => {
+      let history = JSON.parse(localStorage.getItem("dailyTaskHistory")) || {};
+      let points = parseInt(localStorage.getItem("totalPoints")) || 0;
+      showHistory(history);
+      updatePointsDisplay(points);
+      scheduleDailyReminder();
+    }
+
+    if ("Notification" in window) Notification.requestPermission();
+
+    function sendReminder() {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("📖 इस्लामिक डेली टास्क", {
+          body: "आज का टास्क देखें और पूरा करें।",
+          icon: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+        });
+      }
+    }
+
+    function scheduleDailyReminder() {
+      const now = new Date();
+      const target = new Date();
+      target.setHours(9,0,0,0);
+      let timeout = target.getTime() - now.getTime();
+      if (timeout < 0) timeout += 24*60*60*1000;
+      setTimeout(()=>{
+        sendReminder();
+        setInterval(sendReminder, 24*60*60*1000);
+      }, timeout);
+    }
+  </script>
+</body>
+</html>
